@@ -1,6 +1,4 @@
-# syntax=docker/dockerfile:1.5
-
-FROM node:25.0.0-bullseye-slim AS build
+FROM node:25.0.0-bullseye-slim AS base
 
 # Specify working directory other than /
 WORKDIR /usr/src/app
@@ -16,10 +14,22 @@ RUN --mount=type=cache,target=/usr/src/app/.npm \
 
 COPY . .
 
+# ###
+
+FROM base AS dev
+
+EXPOSE 8080
+
+CMD ["npm", "run", "dev"]
+
+# ###
+
+FROM base AS build 
+
 RUN npm run build
 
-# Use separate stage for deployable image
-FROM nginxinc/nginx-unprivileged:alpine3.22-perl
+# ###
+FROM nginxinc/nginx-unprivileged:alpine3.22-perl AS production
 
 # Use COPY --link to avoid breaking cache if we change the second stage base image
 COPY --link nginx.conf /etc/nginx/conf.d/default.conf

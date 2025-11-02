@@ -3,24 +3,38 @@ version: "3"
 vars:
   IMAGE_REPO: rumsauce/test
   IMAGE_TAG: client-vue
+  DEV_SUFFIX: -dev
+  PROD_SUFFIX: -prod
 
 tasks:
-  build-container-image:
-    desc: Build container image
-    cmds:
-      - docker build -t {{.IMAGE_REPO}}:{{.IMAGE_TAG}} .
-
-  build-container-image-multi-arch:
-    desc: Build multi-arch container image
+  build-prod-image:
+    desc: Build the production container image
     cmds:
       - |
-        docker buildx build \
-        --platform linux/amd64,linux/arm64 \
-        -t {{.IMAGE_REPO}}:{{.IMAGE_TAG}} \
-        --push \
-        .
+        echo "Building production image: {{.IMAGE_REPO}}:{{.IMAGE_TAG}}{{.PROD_SUFFIX}}"
+        docker build \
+          --target production \
+          -t {{.IMAGE_REPO}}:{{.IMAGE_TAG}}{{.PROD_SUFFIX}} \
+          .
 
-  install:
-    desc: install dependencies
+  build-dev-image:
+    desc: Build the development container image (includes dev dependencies)
     cmds:
-      - npm install
+      - |
+        echo "Building development image: {{.IMAGE_REPO}}:{{.IMAGE_TAG}}{{.DEV_SUFFIX}}"
+        docker build \
+          --target dev \
+          -t {{.IMAGE_REPO}}:{{.IMAGE_TAG}}{{.DEV_SUFFIX}} \
+          .
+
+  build-container-image-multi-arch:
+    desc: Build multi-arch container image (Production target)
+    cmds:
+      - |
+        echo "Building multi-arch production image: {{.IMAGE_REPO}}:{{.IMAGE_TAG}}{{.PROD_SUFFIX}}"
+        docker buildx build \
+          --platform linux/amd64,linux/arm64 \
+          --target production \
+          -t {{.IMAGE_REPO}}:{{.IMAGE_TAG}}{{.PROD_SUFFIX}} \
+          --push \
+          .
